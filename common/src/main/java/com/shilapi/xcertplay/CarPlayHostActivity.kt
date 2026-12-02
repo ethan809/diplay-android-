@@ -4831,6 +4831,25 @@ class CarPlayHostActivity : ComponentActivity() {
             size
         }
         val airPlayConfig = createAirPlayConfig(effectiveSize)
+        // Record the actual offer, not just the user's preferences, to diagnose hidden iOS apps.
+        val offeredInfo = com.shilapi.xcertplay.airplay.AirPlayInfoPlist.build(airPlayConfig)
+        val offeredFormats = (offeredInfo["audioFormats"] as? List<*>).orEmpty()
+            .mapNotNull { it as? Map<*, *> }
+        val telephony = offeredFormats.firstOrNull { it["audioType"] == "telephony" }
+        val speech = offeredFormats.firstOrNull { it["audioType"] == "speechRecognition" }
+        appendLog(
+            "CarPlay Phone/Messages diagnostic: nativeAudio=${!airPlayConfig.disableAudioOutput} " +
+                "micPermission=${airPlayConfig.microphone} opus=${airPlayConfig.microphoneOpus} " +
+                "telephonyOutput=${telephony?.get("audioOutputFormats") ?: "not offered"} " +
+                "telephonyInput=${telephony?.get("audioInputFormats") ?: "not offered"} " +
+                "speechInput=${speech?.get("audioInputFormats") ?: "not offered"} " +
+                "features=${offeredInfo["features"]}",
+        )
+        if (airPlayConfig.disableAudioOutput) {
+            appendLog("Phone/Messages troubleshooting: turn off Car Bluetooth audio and reconnect.")
+        } else if (!airPlayConfig.microphone) {
+            appendLog("Phone/Messages troubleshooting: grant Android microphone permission and reconnect.")
+        }
         val locationProvider: Iap2LocationProvider? =
             when {
                 !config.locationReportingEnabled -> null
