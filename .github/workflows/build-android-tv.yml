@@ -2,6 +2,8 @@ name: Build DiPlay Android TV source APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
         run: ./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:lintDebug :mobile:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: DiPlay-Android-TV-source-only
+          name: DiPlay-Phone-Messages-Diagnostics-source-only
           path: mobile/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
